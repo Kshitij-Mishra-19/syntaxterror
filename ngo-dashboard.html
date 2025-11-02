@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NGO Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>NGO Dashboard</h1>
+            <button class="logout-btn" onclick="logout('ngo')">Logout</button>
+        </div>
+
+        <div class="dashboard-content">
+            <div class="welcome-section">
+                <h2>Welcome, <span id="ngoName"></span></h2>
+                <div id="approvalStatus" class="status-badge"></div>
+                <p id="ngoInfo"></p>
+            </div>
+
+            <!-- Tabs Navigation -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchNGOTab('all')">All Problems</button>
+                <button class="tab-btn" onclick="switchNGOTab('accepted')">My Accepted Problems</button>
+                <button class="tab-btn" onclick="switchNGOTab('declined')">Declined Problems</button>
+            </div>
+
+            <!-- All Problems Tab -->
+            <div id="allTab" class="tab-content active">
+                <div class="all-problems-section">
+                    <div class="search-filter-bar">
+                        <input type="text" id="ngoSearchProblems" placeholder="🔍 Search problems..." onkeyup="filterNGProblems()">
+                        <select id="ngoFilterCategory" onchange="filterNGProblems()">
+                            <option value="">All Categories</option>
+                            <option value="infrastructure">Infrastructure</option>
+                            <option value="health">Health</option>
+                            <option value="education">Education</option>
+                            <option value="environment">Environment</option>
+                            <option value="safety">Safety & Security</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <select id="ngoFilterStatus" onchange="filterNGProblems()">
+                            <option value="">All Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="solved">Solved</option>
+                        </select>
+                    </div>
+                    <h2>Community Problems</h2>
+                    <div id="allProblemsList" class="problems-list"></div>
+                </div>
+            </div>
+
+            <!-- Accepted Problems Tab -->
+            <div id="acceptedTab" class="tab-content">
+                <div class="my-problems-section">
+                    <h2>My Accepted Problems</h2>
+                    <div id="acceptedProblemsList" class="problems-list"></div>
+                </div>
+            </div>
+
+            <!-- Declined Problems Tab -->
+            <div id="declinedTab" class="tab-content">
+                <div class="my-problems-section">
+                    <h2>Declined Problems</h2>
+                    <div id="declinedProblemsList" class="problems-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="database.js"></script>
+    <script src="app.js"></script>
+    <script>
+        window.switchNGOTab = function(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(tab + 'Tab').classList.add('active');
+            
+            // Load appropriate content
+            if (tab === 'all') {
+                filterNGProblems();
+            } else if (tab === 'accepted') {
+                displayAcceptedProblems();
+            } else if (tab === 'declined') {
+                displayDeclinedProblems();
+            }
+        };
+
+        window.filterNGProblems = function() {
+            const searchQuery = document.getElementById('ngoSearchProblems').value;
+            const category = document.getElementById('ngoFilterCategory').value;
+            const status = document.getElementById('ngoFilterStatus').value;
+            
+            let problems = db.getProblems();
+            const currentUser = db.getCurrentUser();
+            
+            if (searchQuery) {
+                problems = db.searchProblems(searchQuery);
+            }
+            
+            if (category) {
+                problems = problems.filter(p => p.category === category);
+            }
+            
+            if (status) {
+                problems = problems.filter(p => p.status === status);
+            }
+            
+            const container = document.getElementById('allProblemsList');
+            
+            if (problems.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No problems found matching your criteria</p></div>';
+                return;
+            }
+            
+            container.innerHTML = problems.reverse().map(problem => {
+                const selection = db.getProblemSelection(problem.id, currentUser.username);
+                const hasSelection = selection !== undefined;
+                const isAccepted = selection?.status === 'accepted';
+                const isDeclined = selection?.status === 'declined';
+                
+                return `
+                    <div class="problem-card ${isAccepted ? 'accepted' : ''} ${isDeclined ? 'declined' : ''}" data-id="${problem.id}">
+                        <div class="problem-header">
+                            <span class="problem-title">${problem.title}</span>
+                            <div class="header-badges">
+                                <span class="problem-category">${problem.category}</span>
+                                ${problem.priority ? `<span class="priority-badge priority-${problem.priority}">${problem.priority.toUpperCase()}</span>` : ''}
+                                ${isAccepted ? '<span class="selection-badge accepted-badge">✓ Accepted</span>' : ''}
+                                ${isDeclined ? '<span class="selection-badge declined-badge">✗ Declined</span>' : ''}
+                            </div>
+                        </div>
+                        <p class="problem-description">${problem.description}</p>
+                        <div class="problem-meta">
+                            <span>📍 ${problem.location}</span>
+                            <span>📅 ${new Date(problem.date).toLocaleDateString()}</span>
+                            <span>👤 ${problem.reportedBy}</span>
+                            <span class="status-badge status-${problem.status}">${problem.status}</span>
+                        </div>
+                        <div class="problem-actions">
+                            ${!hasSelection ? `
+                                <button class="accept-btn" onclick="acceptProblem(${problem.id})">
+                                    ✓ I Can Solve This
+                                </button>
+                                <button class="decline-btn" onclick="declineProblem(${problem.id})">
+                                    ✗ Cannot Solve
+                                </button>
+                            ` : isAccepted ? `
+                                <span class="action-status">✓ You've accepted this problem</span>
+                                <button class="view-btn" onclick="document.querySelector('.tab-btn:nth-child(2)').click()">
+                                    View Progress
+                                </button>
+                            ` : isDeclined ? `
+                                <button class="accept-btn" onclick="acceptProblem(${problem.id})">
+                                    ✓ Change to Accept
+                                </button>
+                                <button class="undo-btn" onclick="undoSelection(${problem.id})">
+                                    ↶ Undo
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.acceptProblem = function(problemId) {
+            const currentUser = db.getCurrentUser();
+            if (!currentUser || currentUser.type !== 'ngo') return;
+            
+            showConfirmDialog(
+                'Accept this problem? You will be able to track your work progress.',
+                'Accept Problem',
+                function() {
+                    db.acceptProblem(problemId, currentUser.username);
+                    showNotification('Problem accepted! You can now track your work progress.', 'success');
+                    filterNGProblems();
+                    displayAcceptedProblems();
+                    
+                    // Switch to accepted tab if not already there
+                    if (!document.getElementById('acceptedTab').classList.contains('active')) {
+                        setTimeout(() => {
+                            document.querySelector('.tab-btn:nth-child(2)').click();
+                        }, 500);
+                    }
+                }
+            );
+        };
+
+        window.declineProblem = function(problemId) {
+            const currentUser = db.getCurrentUser();
+            if (!currentUser || currentUser.type !== 'ngo') return;
+            
+            showConfirmDialog(
+                'Are you sure you cannot solve this problem? You can optionally provide a reason.',
+                'Decline Problem',
+                function() {
+                    const reason = prompt('Why can\'t you solve this problem? (Optional)');
+                    db.declineProblem(problemId, currentUser.username);
+                    
+                    showNotification('Problem marked as cannot solve.', 'warning');
+                    
+                    // Refresh displays
+                    filterNGProblems();
+                    displayDeclinedProblems();
+                }
+            );
+        };
+
+        window.undoSelection = function(problemId) {
+            const currentUser = db.getCurrentUser();
+            if (!currentUser || currentUser.type !== 'ngo') return;
+            
+            showConfirmDialog(
+                'Remove your selection for this problem? This will undo your acceptance and reset the problem status.',
+                'Undo Selection',
+                function() {
+                    db.removeProblemSelection(problemId, currentUser.username);
+                    showNotification('Selection removed. Problem status has been reset.', 'success');
+                    filterNGProblems();
+                    displayAcceptedProblems();
+                    displayDeclinedProblems();
+                }
+            );
+        };
+
+        window.updateProgress = function(problemId, progress) {
+            const currentUser = db.getCurrentUser();
+            if (!currentUser || currentUser.type !== 'ngo') return;
+            
+            const success = db.updateWorkProgress(problemId, currentUser.username, parseInt(progress));
+            if (success) {
+                showNotification(`Work progress updated to ${progress}%`, 'success', 2000);
+                displayAcceptedProblems();
+                // Update progress value display
+                const valueSpan = document.querySelector(`#progressSlider_${problemId}`)?.parentElement.querySelector('.progress-value');
+                if (valueSpan) valueSpan.textContent = progress + '%';
+                const label = document.querySelector(`#progressSlider_${problemId}`)?.parentElement.parentElement.querySelector('.progress-label');
+                if (label) label.textContent = `Work Progress: ${progress}%`;
+            }
+        };
+
+        window.markAsCompleted = function(problemId) {
+            const currentUser = db.getCurrentUser();
+            if (!currentUser || currentUser.type !== 'ngo') return;
+            
+            showConfirmDialog(
+                'Mark this problem as completed? This will set the status to solved.',
+                'Mark as Completed',
+                function() {
+                    const success = db.markProblemCompleted(problemId, currentUser.username);
+                    if (success) {
+                        showNotification('Problem marked as completed!', 'success');
+                        displayAcceptedProblems();
+                        filterNGProblems();
+                    } else {
+                        showNotification('Failed to mark as completed.', 'error');
+                    }
+                }
+            );
+        };
+
+        window.displayAcceptedProblems = function() {
+            const currentUser = db.getCurrentUser();
+            if (!currentUser || currentUser.type !== 'ngo') return;
+            
+            const selectedProblems = db.getNGOSelectedProblems(currentUser.username);
+            const acceptedProblems = selectedProblems.filter(p => p.selectionStatus === 'accepted');
+            const container = document.getElementById('acceptedProblemsList');
+            
+            if (acceptedProblems.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No accepted problems yet. Browse all problems to accept one!</p></div>';
+                return;
+            }
+            
+            container.innerHTML = acceptedProblems.reverse().map(problem => {
+                const selection = db.getProblemSelection(problem.id, currentUser.username);
+                const workDone = selection?.workDone || 0;
+                const isCompleted = selection?.isCompleted || false;
+                
+                return `
+                <div class="problem-card accepted ${isCompleted ? 'completed' : ''}">
+                    <div class="problem-header">
+                        <span class="problem-title">${problem.title}</span>
+                        <div class="header-badges">
+                            <span class="problem-category">${problem.category}</span>
+                            ${problem.priority ? `<span class="priority-badge priority-${problem.priority}">${problem.priority.toUpperCase()}</span>` : ''}
+                            <span class="selection-badge accepted-badge">✓ Accepted</span>
+                            ${isCompleted ? '<span class="selection-badge completed-badge">✓ Completed</span>' : ''}
+                        </div>
+                    </div>
+                    <p class="problem-description">${problem.description}</p>
+                    <div class="problem-meta">
+                        <span>📍 ${problem.location}</span>
+                        <span>📅 ${new Date(problem.date).toLocaleDateString()}</span>
+                        <span>👤 ${problem.reportedBy}</span>
+                        <span class="status-badge status-${problem.status}">${problem.status}</span>
+                    </div>
+                    <div class="progress-section">
+                        <label class="progress-label">Work Progress: ${workDone}%</label>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${workDone}%"></div>
+                        </div>
+                        ${!isCompleted ? `
+                            <div class="progress-controls">
+                                <input type="range" id="progressSlider_${problem.id}" min="0" max="100" value="${workDone}" 
+                                       onchange="updateProgress(${problem.id}, this.value)">
+                                <span class="progress-value">${workDone}%</span>
+                            </div>
+                        ` : ''}
+                        ${isCompleted ? `
+                            <div class="completion-info">
+                                <span>✓ Completed on ${selection?.completionDate ? new Date(selection.completionDate).toLocaleDateString() : 'N/A'}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="problem-actions">
+                        ${!isCompleted ? `
+                            <button class="complete-btn" onclick="markAsCompleted(${problem.id})">
+                                ✓ Mark as Completed
+                            </button>
+                        ` : ''}
+                        <button class="undo-btn" onclick="undoSelection(${problem.id})">
+                            ↶ Remove from Accepted
+                        </button>
+                    </div>
+                </div>
+            `;
+            }).join('');
+        };
+
+        window.displayDeclinedProblems = function() {
+            const currentUser = db.getCurrentUser();
+            if (!currentUser || currentUser.type !== 'ngo') return;
+            
+            const selectedProblems = db.getNGOSelectedProblems(currentUser.username);
+            const declinedProblems = selectedProblems.filter(p => p.selectionStatus === 'declined');
+            const container = document.getElementById('declinedProblemsList');
+            
+            if (declinedProblems.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No declined problems</p></div>';
+                return;
+            }
+            
+            container.innerHTML = declinedProblems.reverse().map(problem => `
+                <div class="problem-card declined">
+                    <div class="problem-header">
+                        <span class="problem-title">${problem.title}</span>
+                        <div class="header-badges">
+                            <span class="problem-category">${problem.category}</span>
+                            ${problem.priority ? `<span class="priority-badge priority-${problem.priority}">${problem.priority.toUpperCase()}</span>` : ''}
+                            <span class="selection-badge declined-badge">✗ Declined</span>
+                        </div>
+                    </div>
+                    <p class="problem-description">${problem.description}</p>
+                    <div class="problem-meta">
+                        <span>📍 ${problem.location}</span>
+                        <span>📅 ${new Date(problem.date).toLocaleDateString()}</span>
+                        <span>👤 ${problem.reportedBy}</span>
+                        <span class="status-badge status-${problem.status}">${problem.status}</span>
+                    </div>
+                    <div class="problem-actions">
+                        <button class="accept-btn" onclick="acceptProblem(${problem.id})">
+                            ✓ Accept Instead
+                        </button>
+                        <button class="undo-btn" onclick="undoSelection(${problem.id})">
+                            ↶ Remove from Declined
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            filterNGProblems();
+            displayAcceptedProblems();
+            displayDeclinedProblems();
+        });
+    </script>
+</body>
+</html>

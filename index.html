@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AASRA</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="has-background">
+    <div class="landing-background">
+        <div class="slide"></div>
+        <div class="slide"></div>
+        <div class="slide"></div>
+    </div>
+    
+    <a href="#" class="admin-login-link" onclick="showAdminLogin(); return false;">Admin Login</a>
+    
+    <div class="container">
+        <div class="welcome-section">
+            <h1>AASRA</h1>
+            <p class="subtitle">Together we make a difference</p>
+        </div>
+
+        <div class="login-options">
+            <div class="login-card">
+                <div class="icon">👤</div>
+                <h2>Citizen Login</h2>
+                <p>Report community problems</p>
+                <button onclick="showCitizenLogin()">Login as Citizen</button>
+            </div>
+
+            <div class="login-card">
+                <div class="icon">🤝</div>
+                <h2>NGO Login</h2>
+                <p>Register and help the community</p>
+                <button onclick="showNgoLogin()">Login as NGO</button>
+            </div>
+        </div>
+
+        <!-- Citizen Login Modal -->
+        <div id="citizenLoginModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal('citizenLoginModal')">&times;</span>
+                <h2>Citizen Login</h2>
+                <form id="citizenLoginForm">
+                    <input type="text" id="citizenUsername" placeholder="Username" required>
+                    <input type="password" id="citizenPassword" placeholder="Password" required>
+                    <button type="submit">Login</button>
+                    <p class="switch-auth">Don't have an account? <a href="#" onclick="showCitizenRegister()">Register</a></p>
+                </form>
+            </div>
+        </div>
+
+        <!-- Citizen Register Modal -->
+        <div id="citizenRegisterModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal('citizenRegisterModal')">&times;</span>
+                <h2>Citizen Registration</h2>
+                <form id="citizenRegisterForm">
+                    <input type="text" id="citizenRegUsername" placeholder="Username" required>
+                    <input type="email" id="citizenRegEmail" placeholder="Email" required>
+                    <input type="password" id="citizenRegPassword" placeholder="Password" required>
+                    <input type="text" id="citizenRegPhone" placeholder="Phone Number" required>
+                    <button type="submit">Register</button>
+                    <p class="switch-auth">Already have an account? <a href="#" onclick="showCitizenLogin()">Login</a></p>
+                </form>
+            </div>
+        </div>
+
+        <!-- NGO Login Modal -->
+        <div id="ngoLoginModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal('ngoLoginModal')">&times;</span>
+                <h2>NGO Login</h2>
+                <form id="ngoLoginForm">
+                    <input type="text" id="ngoUsername" placeholder="Username" required>
+                    <input type="password" id="ngoPassword" placeholder="Password" required>
+                    <button type="submit">Login</button>
+                    <p class="switch-auth">Want to register? <a href="#" onclick="showNgoRegister()">Register NGO</a></p>
+                </form>
+            </div>
+        </div>
+
+        <!-- NGO Register Modal -->
+        <div id="ngoRegisterModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal('ngoRegisterModal')">&times;</span>
+                <h2>NGO Registration</h2>
+                <form id="ngoRegisterForm">
+                    <input type="text" id="ngoRegName" placeholder="NGO Name" required>
+                    <input type="text" id="ngoRegUsername" placeholder="Username" required>
+                    <input type="email" id="ngoRegEmail" placeholder="Email" required>
+                    <input type="password" id="ngoRegPassword" placeholder="Password" required>
+                    <input type="text" id="ngoRegPhone" placeholder="Phone Number" required>
+                    <textarea id="ngoRegAddress" placeholder="Address" required></textarea>
+                    <textarea id="ngoRegDescription" placeholder="Organization Description" required></textarea>
+                    <button type="submit">Submit Registration</button>
+                    <p class="switch-auth">Already have an account? <a href="#" onclick="showNgoLogin()">Login</a></p>
+                </form>
+            </div>
+        </div>
+
+        <!-- Admin Login Modal -->
+        <div id="adminLoginModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeModal('adminLoginModal')">&times;</span>
+                <h2>Admin Login</h2>
+                <form id="adminLoginForm">
+                    <input type="text" id="adminUsername" placeholder="Username" required>
+                    <input type="password" id="adminPassword" placeholder="Password" required>
+                    <button type="submit">Login</button>
+                </form>
+                <p class="admin-note">Default: admin / admin123</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="database.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+

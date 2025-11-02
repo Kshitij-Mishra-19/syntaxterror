@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citizen Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Citizen Dashboard</h1>
+            <button class="logout-btn" onclick="logout('citizen')">Logout</button>
+        </div>
+
+        <div class="dashboard-content">
+            <div class="problem-form-section">
+                <h2>Report a Community Problem</h2>
+                <form id="problemForm">
+                    <input type="text" id="problemTitle" placeholder="Problem Title" required>
+                    <textarea id="problemDescription" placeholder="Describe the problem in detail..." rows="5" required></textarea>
+                    <div class="form-row">
+                        <select id="problemCategory" required>
+                            <option value="">Select Category</option>
+                            <option value="infrastructure">Infrastructure</option>
+                            <option value="health">Health</option>
+                            <option value="education">Education</option>
+                            <option value="environment">Environment</option>
+                            <option value="safety">Safety & Security</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <select id="problemPriority">
+                            <option value="low">Low Priority</option>
+                            <option value="medium" selected>Medium Priority</option>
+                            <option value="high">High Priority</option>
+                        </select>
+                    </div>
+                    <input type="text" id="problemLocation" placeholder="Location" required>
+                    <input type="date" id="problemDate" required>
+                    <button type="submit">Submit Problem</button>
+                </form>
+            </div>
+
+            <div class="my-problems-section">
+                <h2>My Reported Problems</h2>
+                <div id="myProblemsList" class="problems-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="database.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
